@@ -108,6 +108,7 @@ class Backend:
         self.latency: float | None = None
         self.artifact: str | None = None
         self.policy_ms: float | None = None
+        self.policy_cuda_synchronized_ms: float | None = None
         self.server_durations = "No remote inference yet"
         self.video: str | None = None
         self.latest_recording: dict[str, Any] | None = None
@@ -360,6 +361,10 @@ class Backend:
             self.server_durations = str(result.server_durations)
             policy_seconds = result.server_durations.get("policy")
             self.policy_ms = float(policy_seconds) * 1000 if policy_seconds is not None else None
+            synchronized_seconds = result.server_durations.get("policy_cuda_synchronized")
+            self.policy_cuda_synchronized_ms = (
+                float(synchronized_seconds) * 1000 if synchronized_seconds is not None else None
+            )
             self.artifact = str(client.artifact_identity)
             self.last_inference_target = target
             self.status = (
@@ -545,6 +550,10 @@ class Backend:
             "action_chunks": [chunk.tolist() for chunk in self.action_chunks],
             "chunk_videos": self.chunk_videos.copy(),
             "latency": self.latency,
+            "artifact": self.artifact if self.latency is not None else None,
+            "policy_cuda_synchronized_ms": self.policy_cuda_synchronized_ms
+            if self.latency is not None
+            else None,
             "server_durations": self.server_durations,
             "video": self.video,
             "status": self.status,

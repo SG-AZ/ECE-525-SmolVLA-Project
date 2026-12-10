@@ -1,0 +1,87 @@
+{
+  "task_suite": "libero_object",
+  "task_id": 0,
+  "requested_trials_per_profile": 20,
+  "requested_warmup_chunks_per_profile": 3,
+  "method": {
+    "round_trip": "Backend client.infer wall-clock interval. The server copies actions to CPU before replying. Excludes connection setup and simulator steps.",
+    "policy": "Server predict_action_chunk wall-clock interval with CUDA synchronization before starting and stopping the clock, reported by the instrumented bench server.",
+    "observation": "One initial LIBERO observation per profile, reset seed 42 and no simulated actions executed.",
+    "p95": "NumPy 95th percentile with linear interpolation."
+  },
+  "profiles": {
+    "Jetson AGX Orin": {
+      "status": "partially measured",
+      "trial_count": 20,
+      "warmup_chunks_discarded": 3,
+      "actions_per_chunk": 50,
+      "artifact_identity": "sha256:e17e93ee5791d79f5747733ef924fafe3a784cc07eca36d1416f99fe67350e27",
+      "median_round_trip_ms": 1098.35629950976,
+      "p95_round_trip_ms": 1135.189553273085,
+      "median_policy_ms": {
+        "status": "not measured",
+        "reason": "The deployment did not report server-side CUDA-synchronized policy timing for every trial."
+      },
+      "p95_policy_ms": {
+        "status": "not measured",
+        "reason": "The deployment did not report server-side CUDA-synchronized policy timing for every trial."
+      }
+    },
+    "Jetson AGX Orin (INT8)": {
+      "status": "partially measured",
+      "trial_count": 20,
+      "warmup_chunks_discarded": 3,
+      "actions_per_chunk": 50,
+      "artifact_identity": "sha256:1226204279356f48ff0336cbfcaac63b47c3c8e1a3f7454ee9d97a2fa4edfa32",
+      "median_round_trip_ms": 1105.2320415037684,
+      "p95_round_trip_ms": 1155.28865022643,
+      "median_policy_ms": {
+        "status": "not measured",
+        "reason": "The deployment did not report server-side CUDA-synchronized policy timing for every trial."
+      },
+      "p95_policy_ms": {
+        "status": "not measured",
+        "reason": "The deployment did not report server-side CUDA-synchronized policy timing for every trial."
+      }
+    },
+    "PC2 RTX 4090": {
+      "status": "partially measured",
+      "trial_count": 20,
+      "warmup_chunks_discarded": 3,
+      "actions_per_chunk": 50,
+      "artifact_identity": "sha256:e17e93ee5791d79f5747733ef924fafe3a784cc07eca36d1416f99fe67350e27",
+      "median_round_trip_ms": 265.2955734956777,
+      "p95_round_trip_ms": 474.92270501970785,
+      "median_policy_ms": {
+        "status": "not measured",
+        "reason": "The deployment did not report server-side CUDA-synchronized policy timing for every trial."
+      },
+      "p95_policy_ms": {
+        "status": "not measured",
+        "reason": "The deployment did not report server-side CUDA-synchronized policy timing for every trial."
+      }
+    },
+    "PC2 RTX 4090 (INT8)": {
+      "status": "not measured",
+      "reason": "The PC2 INT8 SSH forward on local port 17448 was unavailable.",
+      "trial_count": 0,
+      "warmup_chunks_discarded": 0,
+      "median_round_trip_ms": {
+        "status": "not measured",
+        "reason": "The PC2 INT8 SSH forward on local port 17448 was unavailable."
+      },
+      "p95_round_trip_ms": {
+        "status": "not measured",
+        "reason": "The PC2 INT8 SSH forward on local port 17448 was unavailable."
+      },
+      "median_policy_ms": {
+        "status": "not measured",
+        "reason": "The PC2 INT8 SSH forward on local port 17448 was unavailable."
+      },
+      "p95_policy_ms": {
+        "status": "not measured",
+        "reason": "The PC2 INT8 SSH forward on local port 17448 was unavailable."
+      }
+    }
+  }
+}

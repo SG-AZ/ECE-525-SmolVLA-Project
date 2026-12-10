@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import torch
 from torch import nn
+
+if TYPE_CHECKING:
+    from lerobot.inference.policy_runner import PolicyRunner
+    from lerobot.remote_inference import ServerConfig
 
 logger = logging.getLogger(__name__)
 METHOD = "expert-mlp-symmetric-per-output-int8-dequant-v1"
@@ -51,25 +56,27 @@ def quantize_expert(policy: nn.Module) -> None:
     logger.info("%s: %d layers, weight storage %d → %d bytes", METHOD, len(modules), before, after)
 
 
-def main() -> None:
+def load_quantized_deployment(config: ServerConfig) -> tuple[PolicyRunner, str]:
     from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
-    from lerobot.scripts import lerobot_policy_server as server
+    from lerobot.remote_inference import load_deployment
 
     load_model = SmolVLAPolicy.from_pretrained
-    load_deployment = server.load_deployment
 
     def load_quantized_model(*args, **kwargs):
         policy = load_model(*args, **kwargs)
         quantize_expert(policy)
         return policy
 
-    def load_quantized_deployment(config):
-        with patch.object(SmolVLAPolicy, "from_pretrained", side_effect=load_quantized_model) as loader:
-            runner, identity = load_deployment(config)
-        if not loader.called:
-            raise ValueError("This server requires a SmolVLA checkpoint.")
-        fingerprint = hashlib.sha256(f"{identity}:{METHOD}".encode()).hexdigest()
-        return runner, f"sha256:{fingerprint}"
+    with patch.object(SmolVLAPolicy, "from_pretrained", side_effect=load_quantized_model) as loader:
+        runner, identity = load_deployment(config)
+    if not loader.called:
+        raise ValueError("This server requires a SmolVLA checkpoint.")
+    fingerprint = hashlib.sha256(f"{identity}:{METHOD}".encode()).hexdigest()
+    return runner, f"sha256:{fingerprint}"
+
+
+def main() -> None:
+    from lerobot.scripts import lerobot_policy_server as server
 
     with patch.object(server, "load_deployment", load_quantized_deployment):
         server.main()

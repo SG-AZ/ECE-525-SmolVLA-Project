@@ -1,0 +1,26 @@
+{
+  "profiles": {
+    "Jetson reference": {
+      "peak_unified_memory_bytes": {"status": "not measured", "reason": "No authenticated Jetson command session to collect tegrastats during the test."},
+      "on_disk_checkpoint_bytes": {"status": "not measured", "reason": "No authenticated Jetson command session to inspect the deployed checkpoint files."}
+    },
+    "Jetson INT8": {
+      "peak_unified_memory_bytes": {"status": "not measured", "reason": "No authenticated Jetson command session to collect tegrastats during the test."},
+      "on_disk_checkpoint_bytes": {"status": "not measured", "reason": "The launcher converts weights in memory and does not save a quantized checkpoint."}
+    },
+    "PC2 reference": {
+      "peak_gpu_memory_bytes": {"status": "not measured", "reason": "No authenticated PC2 command session to sample nvidia-smi or read the serving process's PyTorch stats."},
+      "on_disk_checkpoint_bytes": {"status": "not measured", "reason": "No authenticated PC2 command session to inspect the deployed checkpoint files."}
+    },
+    "PC2 INT8": {
+      "peak_gpu_memory_bytes": {"status": "not measured", "reason": "No authenticated PC2 command session to sample nvidia-smi or read the serving process's PyTorch stats."},
+      "on_disk_checkpoint_bytes": {"status": "not measured", "reason": "The launcher converts weights in memory and does not save a quantized checkpoint."}
+    }
+  },
+  "pc2_selected_layer_storage": {
+    "dtype_before": "floating-point",
+    "storage_before_bytes": 141557760,
+    "storage_after_bytes_including_scales": 71087104,
+    "evidence": "Dec 7 PC2 launcher conversion log in quantization_log.txt. These are selected parameter-storage bytes, not peak memory or on-disk checkpoint size."
+  }
+}

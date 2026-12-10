@@ -1,0 +1,61 @@
+{
+  "task_ids_requested": [
+    0,
+    3,
+    6
+  ],
+  "devices": {
+    "Jetson AGX Orin": {
+      "0": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0167,
+          "ΔY": 0.0283,
+          "ΔZ": 0.017,
+          "RotVec X": 0.004,
+          "RotVec Y": 0.0062,
+          "RotVec Z": 0.0031,
+          "Gripper": 0.0052
+        },
+        "steps_per_prediction": 50
+      },
+      "3": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0222,
+          "ΔY": 0.0296,
+          "ΔZ": 0.0163,
+          "RotVec X": 0.0026,
+          "RotVec Y": 0.0054,
+          "RotVec Z": 0.003,
+          "Gripper": 0.0056
+        },
+        "steps_per_prediction": 50
+      },
+      "6": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0174,
+          "ΔY": 0.0254,
+          "ΔZ": 0.0188,
+          "RotVec X": 0.0044,
+          "RotVec Y": 0.0068,
+          "RotVec Z": 0.0037,
+          "Gripper": 0.0065
+        },
+        "steps_per_prediction": 50
+      }
+    },
+    "PC2 RTX 4090": {
+      "0": {
+        "status": "not measured",
+        "reason": "ConnectionError: Cannot open remote connection to 'tcp/127.0.0.1:17448' for deployment 'smolvla_libero_int8': Unable to connect to any of [Single(tcp/127.0.0.1:17448)]. Timeout! at /root/.cargo/git/checkouts/zenoh-9c599d5ef3e0480e/1211779/zenoh/src/net/runtime/orchestrator.rs:383.. Check that the server/router is running and the endpoint, network access and Zenoh security configuration are correct."
+      },
+      "3": {
+        "status": "not measured",
+        "reason": "ConnectionError: Cannot open remote connection to 'tcp/127.0.0.1:17448' for deployment 'smolvla_libero_int8': Unable to connect to any of [Single(tcp/127.0.0.1:17448)]. Timeout! at /root/.cargo/git/checkouts/zenoh-9c599d5ef3e0480e/1211779/zenoh/src/net/runtime/orchestrator.rs:383.. Check that the server/router is running and the endpoint, network access and Zenoh security configuration are correct."
+      },
+      "6": {
+        "status": "not measured",
+        "reason": "ConnectionError: Cannot open remote connection to 'tcp/127.0.0.1:17448' for deployment 'smolvla_libero_int8': Unable to connect to any of [Single(tcp/127.0.0.1:17448)]. Timeout! at /root/.cargo/git/checkouts/zenoh-9c599d5ef3e0480e/1211779/zenoh/src/net/runtime/orchestrator.rs:383.. Check that the server/router is running and the endpoint, network access and Zenoh security configuration are correct."
+      }
+    }
+  }
+}

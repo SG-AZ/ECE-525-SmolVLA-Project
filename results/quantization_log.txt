@@ -1,0 +1,14 @@
+Selective INT8 deployment evidence
+
+The launcher converts only action-expert MLP linear weights to symmetric per-output-channel INT8 codes with FP32 scales. It decodes weights for floating-point matrix multiplication.
+
+PC2 RTX 4090 / smolvla_libero_int8
+Fresh server startup capture: {"status": "not measured", "reason": "This session could not authenticate an SSH login to PC2 to start the launcher and capture its output."}
+Observed conversion log from the Dec 7 PC2 terminal transcript. This attempt reached warmup, then exited because port 7448 was already occupied by another launcher instance.
+expert-mlp-symmetric-per-output-int8-dequant-v1: 48 layers, weight storage 141557760 → 71087104 bytes
+An earlier successful PC2 inference returned artifact_identity sha256:1226204279356f48ff0336cbfcaac63b47c3c8e1a3f7454ee9d97a2fa4edfa32 (Dec 7 live PC2 dashboard comparison).
+
+Jetson AGX Orin / libero_jetson_int8
+Fresh server startup capture: {"status": "not measured", "reason": "This session could not authenticate an SSH login to Jetson to start the launcher and capture its output."}
+Conversion log: {"status": "not measured", "reason": "No Jetson conversion line was captured in the available terminal evidence."}
+Successful inference artifact_identity from the Dec 10 live Jetson comparison: sha256:1226204279356f48ff0336cbfcaac63b47c3c8e1a3f7454ee9d97a2fa4edfa32
