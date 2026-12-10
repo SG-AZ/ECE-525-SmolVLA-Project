@@ -13,7 +13,7 @@
       "0": {
         "episodes_run": 1,
         "successes": 1,
-        "executed_steps": 139,
+        "executed_steps": 126,
         "returned_chunk_lengths": [
           50,
           50,
@@ -23,7 +23,7 @@
       "3": {
         "episodes_run": 1,
         "successes": 1,
-        "executed_steps": 127,
+        "executed_steps": 126,
         "returned_chunk_lengths": [
           50,
           50,
@@ -33,7 +33,7 @@
       "6": {
         "episodes_run": 1,
         "successes": 1,
-        "executed_steps": 148,
+        "executed_steps": 147,
         "returned_chunk_lengths": [
           50,
           50,
@@ -45,7 +45,7 @@
       "0": {
         "episodes_run": 1,
         "successes": 1,
-        "executed_steps": 128,
+        "executed_steps": 126,
         "returned_chunk_lengths": [
           50,
           50,
@@ -55,7 +55,7 @@
       "3": {
         "episodes_run": 1,
         "successes": 1,
-        "executed_steps": 127,
+        "executed_steps": 126,
         "returned_chunk_lengths": [
           50,
           50,
@@ -65,7 +65,7 @@
       "6": {
         "episodes_run": 1,
         "successes": 1,
-        "executed_steps": 146,
+        "executed_steps": 145,
         "returned_chunk_lengths": [
           50,
           50,
@@ -77,6 +77,38 @@
       "0": {
         "episodes_run": 1,
         "successes": 1,
+        "executed_steps": 126,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "3": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 129,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "6": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 147,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      }
+    },
+    "PC2 RTX 4090 (INT8)": {
+      "0": {
+        "episodes_run": 1,
+        "successes": 1,
         "executed_steps": 127,
         "returned_chunk_lengths": [
           50,
@@ -87,7 +119,7 @@
       "3": {
         "episodes_run": 1,
         "successes": 1,
-        "executed_steps": 128,
+        "executed_steps": 127,
         "returned_chunk_lengths": [
           50,
           50,
@@ -97,26 +129,12 @@
       "6": {
         "episodes_run": 1,
         "successes": 1,
-        "executed_steps": 146,
+        "executed_steps": 147,
         "returned_chunk_lengths": [
           50,
           50,
           50
         ]
-      }
-    },
-    "PC2 RTX 4090 (INT8)": {
-      "0": {
-        "status": "not measured",
-        "reason": "ConnectionError: Cannot open remote connection to 'tcp/127.0.0.1:17448' for deployment 'smolvla_libero_int8': Unable to connect to any of [Single(tcp/127.0.0.1:17448)]. Timeout! at /root/.cargo/git/checkouts/zenoh-9c599d5ef3e0480e/1211779/zenoh/src/net/runtime/orchestrator.rs:383.. Check that the server/router is running and the endpoint, network access and Zenoh security configuration are correct."
-      },
-      "3": {
-        "status": "not measured",
-        "reason": "ConnectionError: Cannot open remote connection to 'tcp/127.0.0.1:17448' for deployment 'smolvla_libero_int8': Unable to connect to any of [Single(tcp/127.0.0.1:17448)]. Timeout! at /root/.cargo/git/checkouts/zenoh-9c599d5ef3e0480e/1211779/zenoh/src/net/runtime/orchestrator.rs:383.. Check that the server/router is running and the endpoint, network access and Zenoh security configuration are correct."
-      },
-      "6": {
-        "status": "not measured",
-        "reason": "ConnectionError: Cannot open remote connection to 'tcp/127.0.0.1:17448' for deployment 'smolvla_libero_int8': Unable to connect to any of [Single(tcp/127.0.0.1:17448)]. Timeout! at /root/.cargo/git/checkouts/zenoh-9c599d5ef3e0480e/1211779/zenoh/src/net/runtime/orchestrator.rs:383.. Check that the server/router is running and the endpoint, network access and Zenoh security configuration are correct."
       }
     }
   }

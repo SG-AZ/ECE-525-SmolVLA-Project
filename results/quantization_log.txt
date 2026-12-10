@@ -6,7 +6,7 @@ PC2 RTX 4090 / smolvla_libero_int8
 Fresh server startup capture: {"status": "not measured", "reason": "This session could not authenticate an SSH login to PC2 to start the launcher and capture its output."}
 Observed conversion log from the Dec 7 PC2 terminal transcript. This attempt reached warmup, then exited because port 7448 was already occupied by another launcher instance.
 expert-mlp-symmetric-per-output-int8-dequant-v1: 48 layers, weight storage 141557760 → 71087104 bytes
-An earlier successful PC2 inference returned artifact_identity sha256:1226204279356f48ff0336cbfcaac63b47c3c8e1a3f7454ee9d97a2fa4edfa32 (Dec 7 live PC2 dashboard comparison).
+A successful PC2 inference returned artifact_identity sha256:1226204279356f48ff0336cbfcaac63b47c3c8e1a3f7454ee9d97a2fa4edfa32 (confirmed in the live benchmark after restoring the PC2 INT8 tunnel).
 
 Jetson AGX Orin / libero_jetson_int8
 Fresh server startup capture: {"status": "not measured", "reason": "This session could not authenticate an SSH login to Jetson to start the launcher and capture its output."}
