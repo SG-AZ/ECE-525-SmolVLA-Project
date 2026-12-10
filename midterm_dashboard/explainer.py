@@ -1,12 +1,13 @@
 """explaining one real smolvla inference in an interactive page."""
-
 from __future__ import annotations
 
 import html
-from functools import partial
 from typing import Any
 
-from .backend import Backend
+import numpy as np
+
+from .backend import MAX_INFERENCE_CHUNKS, Backend
+from .learn import PAGE_CSS, navigation
 
 TASKS = {
     0: "pick up the alphabet soup and place it in the basket",
@@ -47,8 +48,15 @@ background:linear-gradient(#60a5fa,#f472b6);opacity:.8}.metric-grid{display:grid
 .metric-grid>div{padding:14px;text-align:center;border-radius:10px;background:#0f172a}.metric-grid strong,.metric-grid small{display:block}
 .metric-grid strong{font-size:1.25rem;color:#7dd3fc}@media(max-width:900px){.vla-board{grid-template-columns:1fr}.vla-arrow{transform:rotate(90deg)}
 .metric-grid{grid-template-columns:1fr}}
+"""
+
+FLOW_CSS = """
 .flow-canvas{overflow-x:auto;padding:10px;border-radius:18px;background:#f8fafc;border:1px solid #dbeafe}
-.flow-canvas svg{display:block;min-width:1180px;width:100%;height:auto}.flow-canvas text{font-family:Inter,Arial,sans-serif}
+.flow-canvas svg{display:block;min-width:920px;width:100%;height:auto}
+.flow-canvas text{font-family:Inter,Arial,sans-serif}
+.architecture-event {display:none !important;}
+.flow-canvas a[data-stage] {cursor:pointer;}
+.flow-canvas a[data-stage]:is(:hover, :focus-visible) rect {stroke:#6d28d9;stroke-width:3;}
 """
 
 
@@ -79,12 +87,28 @@ def vector_icon(size: int = 8) -> str:
     return '<span class="vector">' + "".join("<i></i>" for _ in range(size)) + "</span>"
 
 
+STAGE_CLICK_JS = """
+() => {
+    document.addEventListener("click", (event) => {
+        const link = event.target.closest(".flow-canvas a[data-stage]");
+        if (!link) return;
+        const trigger = document.getElementById("architecture-stage-" + link.dataset.stage);
+        const button = trigger?.matches("button") ? trigger : trigger?.querySelector("button");
+        if (button) {
+            event.preventDefault();
+            button.click();
+        }
+    });
+}
+"""
+
+
 def architecture(data: dict[str, Any], active: str = "Overview") -> str:
     task = html.escape(str(data.get("task", "No observation yet")))
     camera = f"{data.get('camera_dtype')} {data.get('camera_shape')}" if data.get("live") else "not captured"
     state = "float32 [8]" if data.get("state") is not None else "not captured"
     chunks = data.get("chunks", [])
-    first_action = chunks[0][0] if chunks else [0.0] * 7
+    first_action = [f"{value:+.3f}" for value in chunks[0][0]] if chunks else ["—"] * 7
 
     def opacity(*stages: str) -> str:
         return "1" if active == "Overview" or active in stages else ".14"
@@ -102,11 +126,25 @@ def architecture(data: dict[str, Any], active: str = "Overview") -> str:
             f'stroke-width="8" opacity="{opacity("Actions")}"/>'
             f'<rect x="1035" y="{y - 17}" width="135" height="34" rx="7" fill="white" stroke="{color}"/>'
             f'<text x="1048" y="{y + 5}" font-size="14" fill="#172033">{name}</text>'
-            f'<text x="1158" y="{y + 5}" text-anchor="end" font-size="12" fill="#475569">{value:+.3f}</text>'
+            f'<text x="1158" y="{y + 5}" text-anchor="end" font-size="12" fill="#475569">{value}</text>'
         )
 
+    hitboxes = (
+        (20, 55, 195, 100),
+        (20, 205, 195, 100),
+        (20, 355, 195, 100),
+        (495, 135, 185, 240),
+        (740, 125, 200, 260),
+        (1025, 43, 155, 420),
+    )
+    stage_links = "".join(
+        f'<a href="#architecture-detail" data-stage="{index}" aria-label="Inspect {stage}">'
+        f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="12" fill="transparent"/>'
+        "</a>"
+        for index, (stage, (x, y, width, height)) in enumerate(zip(STAGES, hitboxes, strict=True))
+    )
     return f"""
-    <div class="flow-canvas"><svg viewBox="0 0 1190 520" role="img" aria-label="SmolVLA computational flow">
+    <div class="flow-canvas"><svg viewBox="0 0 1190 520" role="group" aria-label="SmolVLA computational flow">
       <defs>
         <linearGradient id="vlm" x1="0" x2="1"><stop stop-color="#c4b5fd"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
         <linearGradient id="policy" x1="0" x2="1"><stop stop-color="#86efac"/><stop offset="1" stop-color="#22c55e"/></linearGradient>
@@ -116,6 +154,7 @@ def architecture(data: dict[str, Any], active: str = "Overview") -> str:
       <text x="500" y="30" font-size="17" font-weight="700" fill="#64748b">Multimodal context</text>
       <text x="750" y="30" font-size="17" font-weight="700" fill="#64748b">Action generation</text>
       <text x="1025" y="30" font-size="17" font-weight="700" fill="#64748b">Action dimensions</text>
+      <text x="1100" y="64" text-anchor="middle" font-size="16" fill="#172033">Inspect actions ⊕</text>
 
       <g opacity="{opacity("Language")}">
         <rect x="20" y="55" width="195" height="100" rx="12" fill="white" stroke="{border("Language")}" stroke-width="3"/>
@@ -179,7 +218,8 @@ def architecture(data: dict[str, Any], active: str = "Overview") -> str:
         <path d="M940 255 C975 255 985 275 1010 275" stroke="#f97316" stroke-width="24" fill="none" opacity=".45"/>
         {"".join(outputs)}
       </g>
-      <text x="20" y="500" font-size="12" fill="#64748b">Inputs and final actions are live. Internal paths show verified structure; hidden representation values are not returned.</text>
+      <text x="20" y="500" font-size="12" fill="#64748b">Select a stage to inspect it. Internal representations are shown schematically.</text>
+      {stage_links}
     </svg></div>
     """
 
@@ -189,7 +229,18 @@ def explanation(data: dict[str, Any], stage: str) -> str:
     structure = '<span class="badge structure">MODEL STRUCTURE</span>'
     concept = '<span class="badge concept">CONCEPTUAL</span>'
     if not data["live"]:
-        return '<div class="detail"><h3>Run an instruction first</h3><p>Select a task and inference target above. The page will capture a real robot observation and send it to SmolVLA.</p></div>'
+        descriptions = {
+            "Language": "The instruction describes the task. A tokenizer maps the text to token IDs.",
+            "Vision": "The external and wrist cameras show the workspace and the area near the gripper.",
+            "Robot state": "Eight readings describe the end-effector position, orientation, and two finger joints.",
+            "VLM fusion": "The backbone processes the representations that provide context for the action expert.",
+            "Action expert": "The expert refines a noisy candidate into a sequence of robot commands.",
+            "Actions": "Each action contains three translation values, three rotation components, and one gripper command.",
+        }
+        description = descriptions.get(
+            stage, "Select a stage in the diagram to see how SmolVLA processes it."
+        )
+        return f'<div class="detail">{structure}<p>{description}</p></div>'
     chunks = data["chunks"]
     state_values = html.escape(str(data["state"]))
     language_status = (
@@ -277,16 +328,9 @@ def run_inference(backend: Backend, task_id: int, target_name: str) -> tuple[Any
         view["camera1"],
         view["camera2"],
         view["state"],
-        architecture(data),
-        explanation(data, "Overview"),
         action_visuals(data["chunks"]),
         view["status"],
     )
-
-
-def select_stage(backend: Backend, stage: str) -> tuple[str, str]:
-    data = snapshot(backend)
-    return architecture(data, stage), explanation(data, stage)
 
 
 def show_action(backend: Backend, chunk_number: int, step: int) -> str:
@@ -299,65 +343,302 @@ def show_action(backend: Backend, chunk_number: int, step: int) -> str:
     )
 
 
+def replay_step(recording: dict[str, Any] | None, chunk_number: int, step: int) -> str:
+    if not recording:
+        return "<p>Run a comparison with a chunk limit of 1 or more, or use Single Run &amp; Record on Run a Task.</p>"
+    chunks = recording["chunks"]
+    chunk = chunks[min(max(int(chunk_number), 1), len(chunks)) - 1]
+    actions = chunk["actions"]
+    step = min(max(int(step), 1), len(actions))
+    executed = chunk["executed"]
+    width, height, pad = 720, 136, 20
+    scale = max(1.0, max(abs(action[6]) for action in actions))
+    stride = (width - 2 * pad) / len(actions)
+    points = [
+        f"{pad + (index + 0.5) * stride:.2f},{height / 2 - action[6] / scale * 44:.2f}"
+        for index, action in enumerate(actions)
+    ]
+    cursor = pad + (step - 0.5) * stride
+    gripper = actions[step - 1][6]
+    direction = "OPEN" if gripper < 0 else "CLOSE" if gripper > 0 else "HOLD"
+    frame = f"Executed · post-action frame at {step / 20:.2f} s" if step <= executed else "Predicted only"
+    latency = chunk["latency_ms"]
+    timing = f"{latency:.1f} ms round trip" if latency is not None else "Round trip unavailable"
+    rows = "".join(
+        f"<tr><th scope='row'>{label}</th><td>{value:+.5f}</td></tr>"
+        for label, value in zip(
+            ("ΔX", "ΔY", "ΔZ", "RotVec X", "RotVec Y", "RotVec Z", "Gripper"),
+            actions[step - 1],
+            strict=True,
+        )
+    )
+    return (
+        f"<p><strong>{executed} executed / {len(actions)} predicted</strong> · {timing}</p>"
+        "<p>Gripper timeline · shaded region shows executed steps. Dashed line marks zero.</p>"
+        f'<svg viewBox="0 0 {width} {height}" style="width:100%;background:#172033;border-radius:8px" '
+        f'role="img" aria-label="Gripper command over {len(actions)} predicted actions, {executed} executed">'
+        f'<rect x="{pad}" y="15" width="{executed * stride:.2f}" height="104" fill="#254652"/>'
+        f'<line x1="{pad}" y1="68" x2="{width - pad}" y2="68" stroke="#94a3b8" stroke-dasharray="5"/>'
+        f'<polyline points="{" ".join(points)}" fill="none" stroke="#fbbf24" stroke-width="2"/>'
+        f'<line x1="{cursor}" y1="15" x2="{cursor}" y2="119" stroke="white"/>'
+        f'<circle cx="{cursor}" cy="{height / 2 - gripper / scale * 44}" r="4" fill="white"/>'
+        f"</svg><p><strong>Step {step} · {direction}</strong> · {frame}</p>"
+        f"<table><thead><tr><th>Command</th><th>Controller value</th></tr></thead><tbody>{rows}</tbody></table>"
+    )
+
+
+def comparison_card(result: dict[str, Any]) -> str:
+    fields = [
+        ("Profile", result["profile"]),
+        ("Deployment", result["deployment"]),
+        ("Configured precision", result["precision"]),
+    ]
+    if "error" in result:
+        fields.append(("Run error", result["error"]))
+    else:
+        fields.append(("Server-reported artifact", result.get("artifact") or "Unavailable"))
+        if recording := result.get("recording"):
+            chunks = recording["chunks"]
+            latencies = [chunk["latency_ms"] for chunk in chunks if chunk["latency_ms"] is not None]
+            policy = [chunk["policy_ms"] for chunk in chunks if chunk["policy_ms"] is not None]
+            fields.extend(
+                [
+                    ("Chunks", len(chunks)),
+                    ("Predicted actions", sum(len(chunk["actions"]) for chunk in chunks)),
+                    ("Executed actions", sum(chunk["executed"] for chunk in chunks)),
+                    ("LIBERO reported success", "Yes" if recording["success"] else "No"),
+                    (
+                        "Mean inference round trip",
+                        f"{np.mean(latencies):.1f} ms" if latencies else "Unavailable",
+                    ),
+                    ("Mean server policy duration", f"{np.mean(policy):.1f} ms" if policy else "Unavailable"),
+                ]
+            )
+        else:
+            elapsed = result.get("latency_ms")
+            policy = result.get("policy_ms")
+            fields.extend(
+                [
+                    ("Action tensor", f"{len(result['actions'])} × 7"),
+                    ("Inference round trip", f"{elapsed:.1f} ms" if elapsed is not None else "Unavailable"),
+                    ("Server policy duration", f"{policy:.1f} ms" if policy is not None else "Unavailable"),
+                ]
+            )
+    return (
+        "<dl>"
+        + "".join(
+            f"<dt><strong>{label}</strong></dt><dd>{html.escape(str(value))}</dd>" for label, value in fields
+        )
+        + "</dl>"
+    )
+
+
+def timing_chart(reference: dict[str, Any], quantized: dict[str, Any]) -> str:
+    def timing(result: dict[str, Any], key: str) -> float | None:
+        if recording := result.get("recording"):
+            values = [chunk[key] for chunk in recording["chunks"] if chunk.get(key) is not None]
+            return float(np.mean(values)) if values else None
+        return result.get(key)
+
+    metrics = [
+        (label, timing(reference, key), timing(quantized, key))
+        for label, key in (
+            ("Inference round trip", "latency_ms"),
+            ("Server policy duration", "policy_ms"),
+        )
+    ]
+    values = [value for _, left, right in metrics for value in (left, right) if value is not None]
+    if not values:
+        return ""
+    rows = []
+    for label, left, right in metrics:
+        reference_text = f"{left:.1f} ms" if left is not None else "Unavailable"
+        quantized_text = f"{right:.1f} ms" if right is not None else "Unavailable"
+        change_text = "—"
+        if left is not None and right is not None and left > 0:
+            change = (right - left) / left * 100
+            change_text = f"{abs(change):.1f}% {'lower' if change < 0 else 'higher'}" if change else "Same"
+        rows.append(
+            f'<tr><th scope="row">{label}</th><td>{reference_text}</td>'
+            f"<td>{quantized_text}</td><td>{change_text}</td></tr>"
+        )
+    caption = (
+        "Mean timing per chunk"
+        if reference.get("recording") or quantized.get("recording")
+        else "Inference timing"
+    )
+    return (
+        '<div class="comparison-table"><table>'
+        f"<caption>{caption}</caption><thead><tr>"
+        '<th scope="col">Measurement</th>'
+        f'<th scope="col">A · {html.escape(reference["profile"])}</th>'
+        f'<th scope="col">B · {html.escape(quantized["profile"])}</th>'
+        '<th scope="col">B vs. A</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+    )
+
+
+def compare_profiles(
+    backend: Backend, task_id: int, baseline: str, candidate: str, max_chunks: int
+) -> tuple[Any, ...]:
+    try:
+        first, second = backend.compare(int(task_id), baseline, candidate, int(max_chunks))
+    except (KeyError, RuntimeError, ValueError) as exc:
+        return "", "", None, None, f"<p>{html.escape(str(exc))}</p>", (None, None)
+    summary = timing_chart(first, second)
+    for label, result in (("Model A", first), ("Model B", second)):
+        if "error" in result:
+            summary += f"<p><strong>{label} run failed.</strong> Open Deployment details and run status.</p>"
+    if "actions" in first and "actions" in second:
+        left, right = np.asarray(first["actions"]), np.asarray(second["actions"])
+        if left.shape == right.shape:
+            errors = np.mean(np.abs(left - right), axis=0)
+            labels = ("ΔX", "ΔY", "ΔZ", "RotVec X", "RotVec Y", "RotVec Z", "Gripper")
+            headings = "".join(f'<th scope="col">{label}</th>' for label in labels)
+            cells = "".join(f"<td>{error:.4f}</td>" for error in errors)
+            summary += (
+                '<div class="comparison-table"><table>'
+                "<caption>Mean absolute action difference per channel</caption>"
+                f"<thead><tr>{headings}</tr></thead><tbody><tr>{cells}</tr></tbody></table></div>"
+            )
+        else:
+            summary += (
+                "<p>The profiles returned different action horizons, so no stepwise difference is shown.</p>"
+            )
+    return (
+        comparison_card(first),
+        comparison_card(second),
+        first.get("video"),
+        second.get("video"),
+        summary,
+        (first.get("recording"), second.get("recording")),
+    )
+
+
 def build_explainer(backend: Backend) -> Any:
     import gradio as gr
 
-    empty = {"live": False, "task": "No observation yet", "state": None}
-    with gr.Blocks(title="Interactive VLA Explainer", css=CSS) as page:
+    table_css = """
+    .comparison-table {overflow-x:auto; margin-bottom:1rem;}
+    .comparison-table table {width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums;}
+    .comparison-table caption {text-align:left; font-weight:700; font-size:1rem; padding:.5rem 0;}
+    .comparison-table th, .comparison-table td {
+        text-align:left; padding:.65rem .75rem; border-bottom:1px solid var(--border-color-primary);
+        white-space:nowrap;
+    }
+    .comparison-table thead {background:var(--background-fill-secondary);}
+    """
+    with gr.Blocks(title="Model Explorer", css=PAGE_CSS + CSS + table_css) as page:
+        gr.HTML(navigation("Advanced"))
         gr.Markdown(
-            "# Interactive VLA Explainer\n"
-            "[← Run Task dashboard](../) · Choose an instruction and follow one actual SmolVLA request. "
-            "LIBERO is used only to provide a repeatable robot observation."
+            "## Compare two deployments\n"
+            "Choose any two deployments and a task. Model A runs first. Use the same precision to "
+            "compare hardware, or choose two precisions on one device to study quantization. "
+            f"At chunk limit **0**, both see the same observation. Choose **1–{MAX_INFERENCE_CHUNKS}** "
+            "to record two rollouts from the same task reset."
+        )
+        choices = [
+            (f"{name} ({target.precision})" if target.precision != "Unspecified" else name, name)
+            for name, target in backend.targets.items()
+        ]
+        with gr.Row():
+            compare_task = gr.Dropdown(
+                choices=[(text, index) for index, text in TASKS.items()], value=0, label="Task"
+            )
+            baseline = gr.Dropdown(choices=choices, value=choices[0][1], label="Model A")
+            candidate = gr.Dropdown(
+                choices=choices, value=choices[1][1] if len(choices) > 1 else None, label="Model B"
+            )
+        compare_limit = gr.Slider(
+            0, MAX_INFERENCE_CHUNKS, value=0, step=1, label="Rollout chunk limit (0 = inference only)"
+        )
+        compare_button = gr.Button("Run comparison", variant="primary", interactive=len(choices) > 1)
+        comparison_summary = gr.HTML()
+        with gr.Row():
+            baseline_video = gr.Video(label="Model A rollout", interactive=False, visible=False)
+            candidate_video = gr.Video(label="Model B rollout", interactive=False, visible=False)
+        with gr.Accordion("Deployment details and run status", open=False), gr.Row():
+            with gr.Column():
+                gr.Markdown("### Model A results")
+                baseline_result = gr.HTML()
+            with gr.Column():
+                gr.Markdown("### Model B results")
+                candidate_result = gr.HTML()
+
+        gr.Markdown(
+            "## Commands by chunk\n"
+            "Run a comparison with a chunk limit of 1 or more, then choose a chunk and step. "
+            "The same chunk number can represent different points in each rollout."
         )
         with gr.Row():
-            task = gr.Dropdown(
-                choices=[(f"Task {index}: {text}", index) for index, text in TASKS.items()],
-                value=0,
-                label="Instruction",
+            chunk_choice = gr.Dropdown(choices=[], label="Chunk number", interactive=False)
+            step_choice = gr.Slider(1, 2, value=1, step=1, label="Action step", interactive=False)
+        with gr.Row():
+            action_a = gr.HTML()
+            action_b = gr.HTML()
+        recordings = gr.State((None, None))
+
+        def inspect(pair, number, step):
+            panels = []
+            for label, run in zip(("Model A", "Model B"), pair, strict=True):
+                title = f"<h3>{label}</h3>"
+                if not run or number is None or not 1 <= int(number) <= len(run["chunks"]):
+                    panels.append(title + "<p>No recorded chunk at this position.</p>")
+                elif int(step) > len(run["chunks"][int(number) - 1]["actions"]):
+                    panels.append(title + "<p>No predicted action at this step.</p>")
+                else:
+                    panels.append(title + replay_step(run, number, step))
+            return tuple(panels)
+
+        def pick_chunk(pair, number):
+            sizes = [
+                len(run["chunks"][int(number) - 1]["actions"])
+                for run in pair
+                if run and number is not None and 1 <= int(number) <= len(run["chunks"])
+            ]
+            size = max(sizes, default=0)
+            return gr.update(maximum=max(size, 2), value=1, interactive=size > 1), *inspect(pair, number, 1)
+
+        def run_comparison(task: int, first_model: str, second_model: str, limit: int) -> tuple[Any, ...]:
+            first, second, left, right, summary, pair = compare_profiles(
+                backend, task, first_model, second_model, limit
             )
-            target = gr.Dropdown(
-                choices=list(backend.targets), value=next(iter(backend.targets)), label="Inference target"
+            count = max((len(run["chunks"]) for run in pair if run), default=0)
+            number = 1 if count else None
+            return (
+                first,
+                second,
+                gr.update(value=left, visible=bool(left)),
+                gr.update(value=right, visible=bool(right)),
+                summary,
+                pair,
+                gr.update(choices=list(range(1, count + 1)), value=number, interactive=bool(count)),
+                *pick_chunk(pair, number),
             )
-            run = gr.Button("Run SmolVLA inference", variant="primary")
-        instruction = gr.Textbox(value=TASKS[0], label="Live instruction", interactive=False)
-        with gr.Row():
-            camera1 = gr.Image(label="Vision input: agent view", interactive=False)
-            camera2 = gr.Image(label="Vision input: wrist view", interactive=False)
-            state = gr.JSON(label="Robot-state input")
-        gr.Markdown("### Click a + stage to inspect its transformation")
-        with gr.Row():
-            stage_buttons = [gr.Button(f"{stage}  +") for stage in STAGES]
-        board = gr.HTML(architecture(empty))
-        detail = gr.HTML(explanation(empty, "Overview"))
-        gr.Markdown("## Action output explorer")
-        with gr.Row():
-            chunk_number = gr.Dropdown(choices=list(range(1, 11)), value=1, label="Action chunk")
-            action_step = gr.Slider(0, 49, value=0, step=1, label="Action step")
-        selected_action = gr.HTML("<p>Run inference to inspect one action.</p>")
-        visuals = gr.HTML("<p>No action tensor returned yet.</p>")
-        status = gr.Textbox(label="Inference status", lines=5, interactive=False)
-        task.change(
-            lambda task_id: TASKS[int(task_id)], inputs=task, outputs=instruction, api_name="instruction"
-        )
-        run.click(
-            partial(run_inference, backend),
-            inputs=[task, target],
-            outputs=[instruction, camera1, camera2, state, board, detail, visuals, status],
+
+        compare_button.click(
+            run_comparison,
+            [compare_task, baseline, candidate, compare_limit],
+            [
+                baseline_result,
+                candidate_result,
+                baseline_video,
+                candidate_video,
+                comparison_summary,
+                recordings,
+                chunk_choice,
+                step_choice,
+                action_a,
+                action_b,
+            ],
             concurrency_id="simulator",
             concurrency_limit=1,
-            api_name="run_explainer_inference",
+            api_name="compare_profiles",
         )
-        for button, stage in zip(stage_buttons, STAGES, strict=True):
-            button.click(
-                partial(select_stage, backend, stage),
-                outputs=[board, detail],
-                api_name=f"stage_{stage.lower().replace(' ', '_')}",
-            )
-        for control in (chunk_number, action_step):
-            control.change(
-                partial(show_action, backend),
-                inputs=[chunk_number, action_step],
-                outputs=selected_action,
-                api_name=False,
-            )
+        chunk_choice.input(
+            pick_chunk, [recordings, chunk_choice], [step_choice, action_a, action_b], api_name=False
+        )
+        step_choice.input(
+            inspect, [recordings, chunk_choice, step_choice], [action_a, action_b], api_name=False
+        )
     return page.queue(max_size=8, default_concurrency_limit=1)

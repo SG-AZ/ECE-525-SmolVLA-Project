@@ -1,0 +1,17 @@
+{
+  "Jetson reference": {
+    "endpoint": "tcp/127.0.0.1:7447",
+    "deployment": "libero_jetson",
+    "zenoh_mode": "peer",
+    "device": "Jetson AGX Orin",
+    "variant": "reference"
+  },
+  "Jetson INT8 expert MLP": {
+    "endpoint": "tcp/127.0.0.1:7448",
+    "deployment": "libero_jetson_int8",
+    "zenoh_mode": "peer",
+    "device": "Jetson AGX Orin",
+    "variant": "quantized",
+    "precision": "Selective INT8 weight-only, floating-point matmul"
+  }
+}

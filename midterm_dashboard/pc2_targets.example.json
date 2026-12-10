@@ -1,0 +1,17 @@
+{
+  "PC2 reference": {
+    "endpoint": "tcp/127.0.0.1:17447",
+    "deployment": "smolvla_libero",
+    "zenoh_mode": "client",
+    "device": "PC2 RTX 4090",
+    "variant": "reference"
+  },
+  "PC2 INT8 expert MLP": {
+    "endpoint": "tcp/127.0.0.1:17448",
+    "deployment": "smolvla_libero_int8",
+    "zenoh_mode": "client",
+    "device": "PC2 RTX 4090",
+    "variant": "quantized",
+    "precision": "Selective INT8 weight-only, floating-point matmul"
+  }
+}

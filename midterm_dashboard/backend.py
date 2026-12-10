@@ -13,6 +13,8 @@ import numpy as np
 
 JETSON_TARGET_NAME = "Jetson AGX Orin"
 PC2_TARGET_NAME = "PC2 RTX 4090"
+MAX_INFERENCE_CHUNKS = 20
+INT8_PRECISION = "Selective INT8 weight-only, floating-point matmul"
 
 
 @dataclass(frozen=True)
@@ -22,6 +24,9 @@ class Target:
     semantics: str = "libero-relative-eef-v1"
     zenoh_mode: str = "peer"
     language_enabled: bool = False
+    precision: str = "Unspecified"
+    device: str | None = None
+    variant: str | None = None
 
 
 def format_observation(obs: dict[str, Any]) -> dict[str, np.ndarray]:
@@ -62,12 +67,29 @@ class Backend:
 
     def __init__(self, targets: dict[str, Target] | None = None) -> None:
         self.targets = targets or {
-            JETSON_TARGET_NAME: Target(),
+            JETSON_TARGET_NAME: Target(device=JETSON_TARGET_NAME, variant="reference"),
             PC2_TARGET_NAME: Target(
                 endpoint="tcp/127.0.0.1:17447",
                 deployment="smolvla_libero",
                 semantics="libero-relative-eef-v1",
                 zenoh_mode="client",
+                device=PC2_TARGET_NAME,
+                variant="reference",
+            ),
+            "Jetson AGX Orin (INT8)": Target(
+                endpoint="tcp/127.0.0.1:7448",
+                deployment="libero_jetson_int8",
+                device=JETSON_TARGET_NAME,
+                variant="quantized",
+                precision=INT8_PRECISION,
+            ),
+            "PC2 RTX 4090 (INT8)": Target(
+                endpoint="tcp/127.0.0.1:17448",
+                deployment="smolvla_libero_int8",
+                zenoh_mode="client",
+                device=PC2_TARGET_NAME,
+                variant="quantized",
+                precision=INT8_PRECISION,
             ),
         }
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="libero-owner")
@@ -84,8 +106,11 @@ class Backend:
         self.action_chunks: list[np.ndarray] = []
         self.chunk_videos: list[str] = []
         self.latency: float | None = None
+        self.artifact: str | None = None
+        self.policy_ms: float | None = None
         self.server_durations = "No remote inference yet"
         self.video: str | None = None
+        self.latest_recording: dict[str, Any] | None = None
         self.last_inference_target: Target | None = None
         self.selected_target_name = next(iter(self.targets))
         self.status = "No live data yet. Click Start to initialize the simulator."
@@ -173,6 +198,62 @@ class Backend:
             elif operation == "rollout":
                 self.status += "\nClosed-loop rollout stopped; no task success is claimed."
         return self.view()
+
+    def compare(
+        self, task_id: int, baseline: str, candidate: str, max_chunks: int
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        return self.worker.submit(self._compare, task_id, baseline, candidate, max_chunks).result()
+
+    def _compare(
+        self, task_id: int, baseline: str, candidate: str, max_chunks: int
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        if baseline == candidate:
+            raise ValueError("Choose two different inference profiles.")
+        first, second = self.targets[baseline], self.targets[candidate]
+        if (first.endpoint, first.deployment) == (second.endpoint, second.deployment):
+            raise ValueError("Choose profiles backed by distinct deployments.")
+        if (first.semantics, first.language_enabled) != (second.semantics, second.language_enabled):
+            raise ValueError("Both profiles must use matching action semantics and language settings.")
+        if not 0 <= max_chunks <= MAX_INFERENCE_CHUNKS:
+            raise ValueError(f"Choose a chunk limit between 0 and {MAX_INFERENCE_CHUNKS}.")
+
+        def run(name: str) -> dict[str, Any]:
+            target = self.targets[name]
+            self.selected_target_name = name
+            result: dict[str, Any] = {
+                "profile": name,
+                "deployment": target.deployment,
+                "precision": target.precision,
+            }
+            try:
+                if max_chunks:
+                    self._reset(task_id)
+                    self._capture()
+                    self._rollout(target, max_chunks)
+                    result["recording"] = self.latest_recording
+                    result["video"] = self.video
+                else:
+                    self._infer(target)
+                    result["actions"] = self.chunk.tolist()
+                    result["latency_ms"] = self.latency
+                    result["policy_ms"] = self.policy_ms
+                result["artifact"] = self.artifact
+            except Exception as exc:
+                result["error"] = f"{type(exc).__name__}: {exc}"
+            return result
+
+        try:
+            if max_chunks == 0:
+                self._reset(task_id)
+                self._capture()
+            return run(baseline), run(candidate)
+        finally:
+            self.raw, self.features, self.chunk, self.latency, self.video = None, None, None, None, None
+            self.action_history = []
+            self.action_chunks = []
+            self.chunk_videos = []
+            self.last_inference_target = None
+            self.status = "Comparison ended. Click Start before running another simulator task."
 
     def _check_task(self, task_id: int) -> None:
         if self.raw is None or self.task_id != task_id:
@@ -277,6 +358,9 @@ class Backend:
             self.action_chunks = [self.chunk.copy()]
             self.latency = elapsed
             self.server_durations = str(result.server_durations)
+            policy_seconds = result.server_durations.get("policy")
+            self.policy_ms = float(policy_seconds) * 1000 if policy_seconds is not None else None
+            self.artifact = str(client.artifact_identity)
             self.last_inference_target = target
             self.status = (
                 f"LIVE remote inference succeeded: {target.deployment} at {target.endpoint}\n"
@@ -307,6 +391,7 @@ class Backend:
         executed, last_reward, terminated, truncated, success = self._execute_chunk(frames)
         video_path = self._write_video(frames, "chunk")
         self.chunk_videos = [str(video_path)]
+        self._save_recording([self.chunk], [executed], [self.latency], [self.policy_ms], success)
         self.status = (
             f"LIVE simulator rollout recorded from the returned canonical chunk: {executed} steps at 20 Hz.\n"
             f"Final reward={last_reward:g}; terminated={terminated}; truncated={truncated}; success={success}.\n"
@@ -361,8 +446,8 @@ class Backend:
             raise ValueError("Click Start before running a full task")
         if target.semantics != "libero-relative-eef-v1":
             raise ValueError("Full execution requires compatible libero-relative-eef-v1 semantics")
-        if type(max_chunks) is not int or not 1 <= max_chunks <= 10:
-            raise ValueError("Maximum chunks must be an integer from 1 to 10")
+        if type(max_chunks) is not int or not 1 <= max_chunks <= MAX_INFERENCE_CHUNKS:
+            raise ValueError(f"Maximum chunks must be an integer from 1 to {MAX_INFERENCE_CHUNKS}")
 
         frames: list[np.ndarray] = []
         total_steps = 0
@@ -373,6 +458,9 @@ class Backend:
         rollout_actions: list[np.ndarray] = []
         rollout_chunks: list[np.ndarray] = []
         chunk_videos: list[str] = []
+        executed_counts: list[int] = []
+        chunk_latencies: list[float | None] = []
+        policy_durations: list[float | None] = []
         for chunk_index in range(max_chunks):
             self._infer(target)
             if self.chunk is not None:
@@ -389,6 +477,9 @@ class Backend:
                 set_current=False,
             )
             chunk_videos.append(str(chunk_video))
+            executed_counts.append(executed)
+            chunk_latencies.append(self.latency)
+            policy_durations.append(self.policy_ms)
             total_steps += executed
             completed_chunks += 1
             if terminated or truncated or success:
@@ -398,6 +489,7 @@ class Backend:
         self.action_chunks = rollout_chunks
         self.chunk_videos = chunk_videos
         video_path = self._write_video(frames, "full_rollout")
+        self._save_recording(rollout_chunks, executed_counts, chunk_latencies, policy_durations, success)
         mean_latency = float(np.mean(latencies)) if latencies else 0.0
         self.status = (
             f"LIVE closed-loop rollout recorded: {completed_chunks} inference chunks, "
@@ -411,6 +503,35 @@ class Backend:
                 else "Stopped at the configured limit or environment termination; no task success is claimed."
             )
         )
+
+    def _save_recording(
+        self,
+        chunks: list[np.ndarray],
+        executed_counts: list[int],
+        latencies: list[float | None],
+        policy_durations: list[float | None],
+        success: bool,
+    ) -> None:
+        self.latest_recording = {
+            "task": self.task,
+            "target": self.selected_target_name,
+            "success": success,
+            "chunks": [
+                {
+                    "actions": actions.tolist(),
+                    "executed": executed,
+                    "latency_ms": latency,
+                    "policy_ms": policy_ms,
+                    "video": video,
+                }
+                for actions, executed, latency, policy_ms, video in zip(
+                    chunks, executed_counts, latencies, policy_durations, self.chunk_videos, strict=True
+                )
+            ],
+        }
+
+    def recording_snapshot(self) -> dict[str, Any] | None:
+        return self.worker.submit(lambda: self.latest_recording).result()
 
     def view(self) -> dict[str, Any]:
         features = self.features or {}

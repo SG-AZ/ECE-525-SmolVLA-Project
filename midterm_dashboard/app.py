@@ -12,7 +12,8 @@ from typing import Any
 os.environ.setdefault("MUJOCO_GL", "egl")
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 
-from .backend import Backend, Target
+from .backend import MAX_INFERENCE_CHUNKS, Backend, Target
+from .learn import PAGE_CSS, build_home, navigation
 
 TASK_DESCRIPTIONS = {
     0: "pick up the alphabet soup and place it in the basket",
@@ -27,15 +28,9 @@ TASK_DESCRIPTIONS = {
     9: "pick up the orange juice and place it in the basket",
 }
 
-APP_CSS = """
-footer { display: none !important; }
-.gradio-container {
-    width: calc(100% - 48px) !important;
-    max-width: 1320px !important;
-    margin: 0 auto !important;
-    padding: 24px 32px 48px !important;
-    box-sizing: border-box !important;
-}
+APP_CSS = (
+    PAGE_CSS
+    + """
 .chunk-action-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -64,14 +59,11 @@ footer { display: none !important; }
     object-fit: contain !important;
 }
 @media (max-width: 760px) {
-    .gradio-container {
-        width: calc(100% - 24px) !important;
-        padding: 16px 12px 32px !important;
-    }
     .chunk-action-pair { grid-template-columns: 1fr; }
     .chunk-result-row { grid-template-columns: 1fr !important; }
 }
 """
+)
 
 ARM_ACTIONS = (
     ("ΔX", "translation", 0.05, "m"),
@@ -155,7 +147,7 @@ def handle(
     view = backend.dispatch(operation, int(task_id), target, max_chunks)
     chunk_outputs: list[Any] = []
     chunks, videos = view["action_chunks"], view["chunk_videos"]
-    for index in range(10):
+    for index in range(MAX_INFERENCE_CHUNKS):
         visible = index < len(chunks)
         chunk_outputs.extend(
             [
@@ -184,6 +176,7 @@ def build_app(backend: Backend) -> Any:
     import gradio as gr
 
     with gr.Blocks(title="ECE 525 Dashboard", css=APP_CSS) as app:
+        gr.HTML(navigation("Intermediate"))
         gr.Markdown("# ECE 525 Dashboard\nSmolVLA workstation")
         with gr.Row():
             task = gr.Dropdown(
@@ -199,7 +192,7 @@ def build_app(backend: Backend) -> Any:
                 value=selected_task_description(0), label="Task description", interactive=False
             )
             instruction = gr.Textbox(value="", label="Task instruction", interactive=False)
-        max_chunks = gr.Slider(1, 10, value=4, step=1, label="Maximum inference chunks")
+        max_chunks = gr.Slider(1, MAX_INFERENCE_CHUNKS, value=4, step=1, label="Maximum inference chunks")
         task.change(
             task_selection,
             inputs=task,
@@ -227,7 +220,7 @@ def build_app(backend: Backend) -> Any:
                 "- **Gripper:** negative opens, positive closes, and zero holds."
             )
         chunk_outputs = []
-        for chunk_number in range(1, 11):
+        for chunk_number in range(1, MAX_INFERENCE_CHUNKS + 1):
             chunk_heading = gr.Markdown(f"### Inference chunk {chunk_number}", visible=False)
             with gr.Row(elem_classes="chunk-result-row"):
                 with gr.Column(scale=2, min_width=0, elem_classes="chunk-actions-column"):
@@ -270,6 +263,7 @@ def main() -> None:
     import uvicorn
     from fastapi import FastAPI
 
+    from .developer_view import build_developer_view
     from .explainer import build_explainer
 
     parser = argparse.ArgumentParser()
@@ -284,7 +278,9 @@ def main() -> None:
     backend = Backend(targets)
     site = FastAPI()
     site = gr.mount_gradio_app(site, build_explainer(backend), path="/how-smolvla-works")
-    site = gr.mount_gradio_app(site, build_app(backend), path="/")
+    site = gr.mount_gradio_app(site, build_app(backend), path="/dashboard")
+    site = gr.mount_gradio_app(site, build_developer_view(), path="/developer")
+    site = gr.mount_gradio_app(site, build_home(PAGE_CSS), path="/")
     try:
         uvicorn.run(site, host="127.0.0.1", port=args.port)
     finally:
