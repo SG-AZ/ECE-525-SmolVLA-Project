@@ -1,8 +1,15 @@
 {
   "task_ids_requested": [
     0,
+    1,
+    2,
     3,
-    6
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
   ],
   "devices": {
     "Jetson AGX Orin": {
@@ -18,6 +25,30 @@
         },
         "steps_per_prediction": 50
       },
+      "1": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0225,
+          "ΔY": 0.0237,
+          "ΔZ": 0.014,
+          "RotVec X": 0.0024,
+          "RotVec Y": 0.0045,
+          "RotVec Z": 0.0031,
+          "Gripper": 0.0054
+        },
+        "steps_per_prediction": 50
+      },
+      "2": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0206,
+          "ΔY": 0.0208,
+          "ΔZ": 0.0213,
+          "RotVec X": 0.0022,
+          "RotVec Y": 0.0051,
+          "RotVec Z": 0.0025,
+          "Gripper": 0.0456
+        },
+        "steps_per_prediction": 50
+      },
       "3": {
         "mean_absolute_action_difference": {
           "ΔX": 0.0259,
@@ -30,6 +61,30 @@
         },
         "steps_per_prediction": 50
       },
+      "4": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.018,
+          "ΔY": 0.0189,
+          "ΔZ": 0.0136,
+          "RotVec X": 0.0033,
+          "RotVec Y": 0.0051,
+          "RotVec Z": 0.0029,
+          "Gripper": 0.0037
+        },
+        "steps_per_prediction": 50
+      },
+      "5": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0204,
+          "ΔY": 0.0268,
+          "ΔZ": 0.0147,
+          "RotVec X": 0.0034,
+          "RotVec Y": 0.0037,
+          "RotVec Z": 0.0033,
+          "Gripper": 0.0044
+        },
+        "steps_per_prediction": 50
+      },
       "6": {
         "mean_absolute_action_difference": {
           "ΔX": 0.022,
@@ -39,6 +94,42 @@
           "RotVec Y": 0.0064,
           "RotVec Z": 0.0029,
           "Gripper": 0.007
+        },
+        "steps_per_prediction": 50
+      },
+      "7": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0142,
+          "ΔY": 0.0192,
+          "ΔZ": 0.0119,
+          "RotVec X": 0.0021,
+          "RotVec Y": 0.0027,
+          "RotVec Z": 0.0024,
+          "Gripper": 0.0053
+        },
+        "steps_per_prediction": 50
+      },
+      "8": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0175,
+          "ΔY": 0.0276,
+          "ΔZ": 0.0164,
+          "RotVec X": 0.0026,
+          "RotVec Y": 0.0031,
+          "RotVec Z": 0.0036,
+          "Gripper": 0.0063
+        },
+        "steps_per_prediction": 50
+      },
+      "9": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0155,
+          "ΔY": 0.0239,
+          "ΔZ": 0.0159,
+          "RotVec X": 0.001,
+          "RotVec Y": 0.0034,
+          "RotVec Z": 0.0032,
+          "Gripper": 0.0055
         },
         "steps_per_prediction": 50
       }
@@ -56,6 +147,30 @@
         },
         "steps_per_prediction": 50
       },
+      "1": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0204,
+          "ΔY": 0.02,
+          "ΔZ": 0.0159,
+          "RotVec X": 0.003,
+          "RotVec Y": 0.0038,
+          "RotVec Z": 0.0033,
+          "Gripper": 0.0053
+        },
+        "steps_per_prediction": 50
+      },
+      "2": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0226,
+          "ΔY": 0.0174,
+          "ΔZ": 0.0178,
+          "RotVec X": 0.0012,
+          "RotVec Y": 0.0041,
+          "RotVec Z": 0.0021,
+          "Gripper": 0.0462
+        },
+        "steps_per_prediction": 50
+      },
       "3": {
         "mean_absolute_action_difference": {
           "ΔX": 0.0374,
@@ -68,6 +183,30 @@
         },
         "steps_per_prediction": 50
       },
+      "4": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0147,
+          "ΔY": 0.0175,
+          "ΔZ": 0.0145,
+          "RotVec X": 0.0037,
+          "RotVec Y": 0.0041,
+          "RotVec Z": 0.0036,
+          "Gripper": 0.0043
+        },
+        "steps_per_prediction": 50
+      },
+      "5": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0213,
+          "ΔY": 0.0281,
+          "ΔZ": 0.016,
+          "RotVec X": 0.0039,
+          "RotVec Y": 0.0053,
+          "RotVec Z": 0.005,
+          "Gripper": 0.0055
+        },
+        "steps_per_prediction": 50
+      },
       "6": {
         "mean_absolute_action_difference": {
           "ΔX": 0.0186,
@@ -77,6 +216,42 @@
           "RotVec Y": 0.0054,
           "RotVec Z": 0.0024,
           "Gripper": 0.0078
+        },
+        "steps_per_prediction": 50
+      },
+      "7": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0126,
+          "ΔY": 0.0224,
+          "ΔZ": 0.0182,
+          "RotVec X": 0.0027,
+          "RotVec Y": 0.0046,
+          "RotVec Z": 0.003,
+          "Gripper": 0.0455
+        },
+        "steps_per_prediction": 50
+      },
+      "8": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0171,
+          "ΔY": 0.0341,
+          "ΔZ": 0.0155,
+          "RotVec X": 0.0031,
+          "RotVec Y": 0.0038,
+          "RotVec Z": 0.0037,
+          "Gripper": 0.0044
+        },
+        "steps_per_prediction": 50
+      },
+      "9": {
+        "mean_absolute_action_difference": {
+          "ΔX": 0.0137,
+          "ΔY": 0.0187,
+          "ΔZ": 0.0118,
+          "RotVec X": 0.001,
+          "RotVec Y": 0.004,
+          "RotVec Z": 0.0028,
+          "Gripper": 0.0045
         },
         "steps_per_prediction": 50
       }

@@ -1,5 +1,6 @@
 """collect live rollout outcomes and paired action differences."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import numpy as np
 from .backend import Backend
 
 CHANNELS = ("ΔX", "ΔY", "ΔZ", "RotVec X", "RotVec Y", "RotVec Z", "Gripper")
-TASK_IDS = (0, 3, 6)
+TASK_IDS = tuple(range(10))
 CHUNK_LIMIT = 6
 
 
@@ -17,12 +18,17 @@ def unavailable(reason: str) -> dict[str, str]:
 
 
 def main() -> None:
-    output = Path("results")
-    output.mkdir(exist_ok=True)
-    fidelity = {"task_ids_requested": TASK_IDS, "devices": {}}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tasks", nargs="+", type=int, choices=TASK_IDS, default=TASK_IDS)
+    parser.add_argument("--output", type=Path, default=Path("results"))
+    args = parser.parse_args()
+    task_ids = tuple(dict.fromkeys(args.tasks))
+    output = args.output
+    output.mkdir(parents=True, exist_ok=True)
+    fidelity = {"task_ids_requested": task_ids, "devices": {}}
     success = {
         "suite": "libero_object",
-        "task_ids_requested": TASK_IDS,
+        "task_ids_requested": task_ids,
         "reset_seed": 42,
         "chunk_limit": CHUNK_LIMIT,
         "note": "One attempted episode per task and profile. A completed rollout at the chunk limit counts as unsuccessful if LIBERO reports no success.",
@@ -31,7 +37,7 @@ def main() -> None:
     artifacts = {}
     backend = Backend()
     try:
-        for task_id in TASK_IDS:
+        for task_id in task_ids:
             for device in ("Jetson AGX Orin", "PC2 RTX 4090"):
                 models = (device, f"{device} (INT8)")
                 entry = fidelity["devices"].setdefault(device, {})

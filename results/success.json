@@ -2,8 +2,15 @@
   "suite": "libero_object",
   "task_ids_requested": [
     0,
+    1,
+    2,
     3,
-    6
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
   ],
   "reset_seed": 42,
   "chunk_limit": 6,
@@ -20,10 +27,50 @@
           50
         ]
       },
+      "1": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 117,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "2": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 115,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
       "3": {
         "episodes_run": 1,
         "successes": 1,
         "executed_steps": 126,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "4": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 138,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "5": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 122,
         "returned_chunk_lengths": [
           50,
           50,
@@ -35,6 +82,39 @@
         "successes": 1,
         "executed_steps": 147,
         "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "7": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 128,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "8": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 142,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "9": {
+        "episodes_run": 1,
+        "successes": 0,
+        "executed_steps": 300,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50,
           50,
           50,
           50
@@ -52,10 +132,50 @@
           50
         ]
       },
+      "1": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 119,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "2": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 115,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
       "3": {
         "episodes_run": 1,
         "successes": 1,
         "executed_steps": 126,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "4": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 138,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "5": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 122,
         "returned_chunk_lengths": [
           50,
           50,
@@ -67,6 +187,39 @@
         "successes": 1,
         "executed_steps": 145,
         "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "7": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 127,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "8": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 142,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "9": {
+        "episodes_run": 1,
+        "successes": 0,
+        "executed_steps": 300,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50,
           50,
           50,
           50
@@ -84,10 +237,50 @@
           50
         ]
       },
+      "1": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 120,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "2": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 111,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
       "3": {
         "episodes_run": 1,
         "successes": 1,
         "executed_steps": 129,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "4": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 139,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "5": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 124,
         "returned_chunk_lengths": [
           50,
           50,
@@ -99,6 +292,39 @@
         "successes": 1,
         "executed_steps": 147,
         "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "7": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 126,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "8": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 142,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "9": {
+        "episodes_run": 1,
+        "successes": 0,
+        "executed_steps": 300,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50,
           50,
           50,
           50
@@ -116,6 +342,26 @@
           50
         ]
       },
+      "1": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 122,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "2": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 115,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
       "3": {
         "episodes_run": 1,
         "successes": 1,
@@ -126,10 +372,60 @@
           50
         ]
       },
+      "4": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 138,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "5": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 123,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
       "6": {
         "episodes_run": 1,
         "successes": 1,
         "executed_steps": 147,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "7": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 127,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "8": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 144,
+        "returned_chunk_lengths": [
+          50,
+          50,
+          50
+        ]
+      },
+      "9": {
+        "episodes_run": 1,
+        "successes": 1,
+        "executed_steps": 129,
         "returned_chunk_lengths": [
           50,
           50,
