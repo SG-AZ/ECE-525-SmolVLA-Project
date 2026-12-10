@@ -1,111 +1,129 @@
-# ECE 525 SmolVLA Dashboard
+# SmolVLA Toolkit
 
-This project runs LIBERO on a simulator PC and sends real observations to a remote SmolVLA inference server. The dashboard displays two camera views, the 8D robot state, task instruction, returned 7D actions, round-trip latency, and recorded rollout videos.
+ECE 425/525 Final Project (University of Arizona). Team: Parsa Mirfasihi, Sujan Ghimire.
 
-## Clone
+- **Live deployment:** none. The toolkit drives LIBERO/MuJoCo and a remote SmolVLA policy server over an SSH tunnel to a lab RTX 4090 workstation or Jetson AGX Orin, which cannot be hosted on a free static or serverless platform. Use the one-command local launch below to reproduce it instead.
+- **Demo video:** submitted alongside this repository per the course's video deadline (see the project submission for the file).
+- **Report:** `P01_FinalProject_Report.pdf` in the project submission (source in `report_source/`).
 
-LeRobot is included as a pinned Git submodule, so clone with submodules enabled:
+An interactive Gradio toolkit for watching a vision-language-action model run in closed loop. It runs the LIBERO simulator on one machine and sends real observations to SmolVLA running on either an NVIDIA Jetson AGX Orin or an RTX 4090 workstation, at either the model's native BF16 precision or a selective INT8 weight-only variant of the action expert.
+
+![SmolVLA Toolkit: Learn, Model Explorer, Developer View, and the prediction-to-motion slider](docs/toolkit_overview.png)
+
+The toolkit has four pages, reachable from one navigation bar:
+
+- **Learn** (`/`) — a conceptual walkthrough of the architecture, a prediction-to-motion slider, and a hands-on quantization lesson. No simulator or inference server required.
+- **Run a Task** (`/dashboard/`) — the original single-target dashboard: two LIBERO camera views, the 8D robot state and task instruction, the first and last action of each returned 7D action chunk with inference latency, a video per inference chunk, and one combined video for a full rollout.
+- **Model Explorer** (`/how-smolvla-works/`) — run any two deployments (different hardware, different precision, or both) against the same task and compare round-trip latency, server policy duration, LIBERO success, and a per-channel mean-absolute action difference.
+- **Developer View** (`/developer/`) — traces every number shown on the other three pages back to the exact computation and source file that produced it.
+
+## Requirements
+
+- Linux with a GPU that supports MuJoCo EGL rendering. LIBERO is Linux only.
+- Python 3.12 and Conda.
+- A SmolVLA policy server for inference. This can be the same machine, another workstation, or a Jetson.
+
+## Install
+
+Clone with the LeRobot submodule, which is pinned to the tested commit:
 
 ```bash
-git clone --recurse-submodules \
-  https://github.com/SG-AZ/ECE-525-SmolVLA-Project.git
-
+git clone --recurse-submodules https://github.com/SG-AZ/ECE-525-SmolVLA-Project.git
 cd ECE-525-SmolVLA-Project
 ```
 
-If the repository was cloned without the submodule:
-
-```bash
-git submodule update --init --recursive
-```
-
-## Environment setup
-
-The dashboard requires Linux, Python 3.12, a CUDA-compatible PyTorch installation, and the LIBERO assets used by LeRobot. The following creates a new Conda environment without modifying an existing CUDA installation:
+Create the environment and install LeRobot with the SmolVLA, LIBERO, and remote-inference extras:
 
 ```bash
 conda create -n smolvla python=3.12 -y
 conda activate smolvla
-
-python -m pip install -e "./lerobot[libero,remote,smolvla]"
-
-python -m venv --system-site-packages midterm_dashboard/.venv
-midterm_dashboard/.venv/bin/python -m pip install \
-  -r midterm_dashboard/requirements-ui-lock.txt
+pip install -e "./lerobot[smolvla,libero,remote]"
 ```
 
-The UI overlay reuses PyTorch, LeRobot, and LIBERO from the Conda environment. Do not reinstall CUDA or GPU PyTorch inside `midterm_dashboard/.venv`.
-
-## Inference server configuration
-
-Server files are machine-specific and may contain local paths, so they are not stored in this repository. Create a YAML file on each inference machine using this template:
-
-```yaml
-deployment: <DEPLOYMENT_NAME>
-
-model:
-  repo_or_path: lerobot/smolvla_libero
-  device: cuda
-
-execution:
-  supported_modes: [chunk]
-  n_action_steps: 50
-  action_fps: 20.0
-  action_deadline_s: 10.0
-  warmup_calls: 2
-
-language:
-  enabled: false
-
-zenoh:
-  mode: <ZENOH_MODE>
-  listen_endpoints:
-    - tcp/127.0.0.1:7447
-
-semantics: libero-relative-eef-v1
-robot_type: libero_sim
-
-features:
-  - name: observation.state
-    shape: [8]
-    dtype: float32
-    kind: tensor
-    semantics: libero-state-v1
-  - name: observation.images.camera1
-    shape: [256, 256, 3]
-    dtype: uint8
-    kind: rgb
-    semantics: libero-agentview-rgb-v1
-  - name: observation.images.camera2
-    shape: [256, 256, 3]
-    dtype: uint8
-    kind: rgb
-    semantics: libero-wrist-rgb-v1
-
-action_feature:
-  name: action
-  shape: [7]
-  dtype: float32
-  kind: tensor
-  names: [delta_x, delta_y, delta_z, delta_rot_x, delta_rot_y, delta_rot_z, gripper]
-  semantics: libero-relative-eef-v1
-
-log_level: INFO
-```
-
-Start the server from its LeRobot checkout:
+Create the dashboard overlay. It reuses the Conda environment through system site packages:
 
 ```bash
-conda activate smolvla
-cd <LEROBOT_CHECKOUT>
-lerobot-policy-server --config_path=<SERVER_CONFIG_PATH>
+python -m venv --system-site-packages midterm_dashboard/.venv
+midterm_dashboard/.venv/bin/pip install -r midterm_dashboard/requirements-ui-lock.txt
 ```
 
-Wait for `Policy server ready` before starting a tunnel.
+## Check the simulator
 
-## SSH tunnel templates
+This resets LIBERO and captures a real observation. It does not need a policy server:
 
-Jetson tunnel on local port `7447`:
+```bash
+MUJOCO_GL=egl midterm_dashboard/.venv/bin/python -m midterm_dashboard.smoke
+```
+
+## Start the toolkit
+
+Run from the repository root. One process serves all four pages:
+
+```bash
+MUJOCO_GL=egl midterm_dashboard/.venv/bin/python -m midterm_dashboard.app
+```
+
+Open:
+
+```text
+http://localhost:7860/
+```
+
+**Learn** works with no policy server. **Run a Task**'s Single Run/Run Full Task buttons and **Model Explorer**'s comparisons need at least one reachable deployment, and they report a connection error in the status panel if none is available.
+
+The server listens only on `127.0.0.1`. When using VS Code Remote SSH, forward port `7860` as a private port.
+
+If port `7860` is already in use, check whether the dashboard is already running:
+
+```bash
+pgrep -af midterm_dashboard.app
+ss -ltnp | grep ':7860 '
+```
+
+## Use the toolkit
+
+1. On **Learn**, click through the architecture diagram and the quantization lesson before touching real hardware.
+2. On **Run a Task**, select a LIBERO task, select **Jetson AGX Orin** or **PC2 RTX 4090** (reference or INT8), click **Start**, then **Single Run & Record** or **Run Full Task & Record**.
+3. On **Model Explorer**, pick a task and two deployments (e.g. a device's reference profile vs. its INT8 profile, or the same precision on two devices), set a rollout chunk limit, and click **Run comparison**. Use **Commands by chunk** to replay a specific chunk/step on both runs side by side.
+4. On **Developer View**, look up how any reported number is computed.
+
+SmolVLA returns up to 50 actions per request. At the 20 Hz LIBERO control rate, one complete chunk represents up to 2.5 seconds of movement.
+
+## Run on one machine
+
+If the policy server runs on the dashboard machine, no SSH tunnel is needed. Start the server with `configs/libero_server.yaml`, then point the dashboard at it:
+
+```bash
+cat > targets.local.json <<'EOF'
+{
+  "Local GPU": {
+    "endpoint": "tcp/127.0.0.1:7447",
+    "deployment": "smolvla_libero",
+    "semantics": "libero-relative-eef-v1",
+    "zenoh_mode": "client"
+  }
+}
+EOF
+
+MUJOCO_GL=egl midterm_dashboard/.venv/bin/python -m midterm_dashboard.app --targets targets.local.json
+```
+
+## Jetson server and tunnel
+
+Start the reference server on the Jetson:
+
+```bash
+ssh <JETSON_USER>@<JETSON_IP>
+
+source smolvla/smolvla/bin/activate
+cd smolvla/lerobot
+
+lerobot-policy-server --config_path=libero_server.yaml
+```
+
+Wait for `Policy server ready`, then leave the terminal open.
+
+Start the tunnel from PC1 in another terminal:
 
 ```bash
 ssh -N \
@@ -115,7 +133,36 @@ ssh -N \
   <JETSON_USER>@<JETSON_IP>
 ```
 
-PC2 tunnel on local port `17447`:
+`ssh -N` stays open with no output. That is normal.
+
+Jetson dashboard configuration:
+
+```text
+Endpoint:   tcp/127.0.0.1:7447
+Deployment: libero_jetson
+Semantics:  libero-relative-eef-v1
+Zenoh mode: peer
+```
+
+## PC2 server and tunnel
+
+On PC2, enter WSL and start the reference server:
+
+```bash
+conda activate smolvla
+cd ece525-smolvla/lerobot
+
+lerobot-policy-server \
+  --config_path=../configs/libero_server.yaml
+```
+
+Verify the listener on PC2:
+
+```bash
+ss -ltnp | grep ':7447 '
+```
+
+Start the tunnel from PC1:
 
 ```bash
 ssh -N \
@@ -125,57 +172,64 @@ ssh -N \
   <PC2_USER>@<PC2_IP>
 ```
 
-The SSH command stays open without printing output while the tunnel is active. `Connection refused` means the policy server is not listening at the remote destination.
+PC2 dashboard configuration:
 
-## Start the dashboard
-
-Run from the repository root:
-
-```bash
-MUJOCO_GL=egl \
-midterm_dashboard/.venv/bin/python \
--m midterm_dashboard.app
+```text
+Endpoint:   tcp/127.0.0.1:17447
+Deployment: smolvla_libero
+Semantics:  libero-relative-eef-v1
+Zenoh mode: client
 ```
 
-Open `http://127.0.0.1:7860/`. The dashboard binds only to localhost; use private VS Code port forwarding when accessing it through Remote SSH.
+If the tunnel reports `Connection refused`, the remote policy server is not reachable at its destination. Check the server terminal and listener before changing the dashboard.
 
-If port `7860` is already occupied:
+## Selective INT8 deployment
 
-```bash
-pgrep -af midterm_dashboard.app
-ss -ltnp | grep ':7860 '
-```
-
-## Dashboard workflow
-
-1. Select a `libero_object` task.
-2. Select the Jetson or PC2 inference target.
-3. Click **Start** to reset LIBERO and capture the first observation.
-4. Click **Single Run & Record** to infer and execute one action chunk.
-5. Use **Run Full Task & Record** for repeated observe-infer-execute cycles up to the selected safety limit.
-
-SmolVLA returns up to 50 actions per request. At the 20 Hz LIBERO control rate, a complete chunk represents up to 2.5 seconds of movement.
-
-## Checks
-
-These committed smoke scripts require the Linux simulator environment:
+`midterm_dashboard/quantized_server.py` serves the same checkpoint with its action-expert MLP linear weights converted to symmetric per-output-channel INT8 codes (decoded to floating point for every matmul). Launch it exactly like `lerobot-policy-server`, on a separate port from the reference server:
 
 ```bash
-# Real reset and observation formatting; no remote inference
-MUJOCO_GL=egl midterm_dashboard/.venv/bin/python \
-  -m midterm_dashboard.smoke
+# Jetson, port 7448 instead of 7447
+python -m midterm_dashboard.quantized_server --config_path=libero_server.yaml --port 7448
 
-# Local Gradio HTTP integration on port 7861
-MUJOCO_GL=egl midterm_dashboard/.venv/bin/python \
-  -m midterm_dashboard.http_smoke
-
-# Static checks
-midterm_dashboard/.venv/bin/ruff check midterm_dashboard
-midterm_dashboard/.venv/bin/ruff format --check midterm_dashboard
+# PC2 (inside WSL), port 17448 instead of 17447
+python -m midterm_dashboard.quantized_server --config_path=../configs/libero_server.yaml --port 17448
 ```
 
-The smoke checks do not prove that a remote inference server or SSH tunnel is currently available.
+Tunnel each INT8 port the same way as its reference port (`-L 127.0.0.1:7448:127.0.0.1:7448` for Jetson, `-L 127.0.0.1:17448:127.0.0.1:7448` for PC2). Point the dashboard at both the reference and INT8 profiles for a device using `midterm_dashboard/jetson_targets.example.json` and `midterm_dashboard/pc2_targets.example.json` as templates:
 
-## Current scope
+```bash
+MUJOCO_GL=egl midterm_dashboard/.venv/bin/python -m midterm_dashboard.app \
+  --targets midterm_dashboard/jetson_targets.example.json
+```
 
-The dashboard supports real LIBERO observations, remote inference, action execution, latency display, and video recording. Formal quantization comparisons, task-success rates, power measurements, and repeated hardware benchmarks are separate evaluation work and are not claimed complete here.
+A successful INT8 inference reports an `artifact_identity` of the form `sha256:<hash of checkpoint identity + method>`; the same hash on both devices confirms both launchers applied the documented conversion to the same checkpoint.
+
+## Benchmarks and results
+
+- `midterm_dashboard/bench_latency.py` — repeatable client-side round-trip latency benchmark (fixed task, discarded warm-up chunks, median/p95 over a fixed trial count) against one or more configured profiles.
+- `midterm_dashboard/bench_server.py` — an instrumented server wrapper that adds CUDA-synchronized server-side policy timing; run it on the inference host in place of `lerobot-policy-server`/`quantized_server.py` to capture server-side durations alongside `bench_latency.py`.
+- `midterm_dashboard/collect_results.py` — drives paired rollouts across all ten `libero_object` tasks for success/action-fidelity comparison, matching what `Backend.compare()` does interactively in Model Explorer.
+- `results/` — committed JSON/Markdown output of the above (latency, memory, fidelity, success, quantization log, roadblocks, user-study status) and the screenshots used in the final report, each with an explicit `"status": "not measured"` entry where a value was not available rather than an estimate.
+
+Run the collectors from the repository root while the desired deployments and tunnels are available:
+
+```bash
+MUJOCO_GL=egl midterm_dashboard/.venv/bin/python -m midterm_dashboard.bench_latency \
+  --trials 20 --warmup 3 --output results/latency.json
+MUJOCO_GL=egl midterm_dashboard/.venv/bin/python -m midterm_dashboard.collect_results
+```
+
+## Dependencies
+
+UI dependency versions are recorded in:
+
+```text
+midterm_dashboard/requirements.txt
+midterm_dashboard/requirements-ui-lock.txt
+```
+
+On a machine that already has the `smolvla` Conda environment, do not reinstall CUDA, PyTorch, LeRobot, or LIBERO for the dashboard. Only create the overlay.
+
+## Acknowledgments
+
+This toolkit is built on open-source work we did not create: [LeRobot](https://github.com/huggingface/lerobot) and [SmolVLA](https://huggingface.co/papers/2506.01844) (policy and remote-inference stack), [LIBERO](https://libero-project.github.io/) (benchmark tasks), [MuJoCo](https://mujoco.org/) (physics/rendering), [Zenoh](https://zenoh.io/) (remote-inference transport), and [Gradio](https://www.gradio.app/) (UI framework). The `lerobot/smolvla_libero` checkpoint is a pretrained third-party model; we did not train it. See `report_source/template.bib` for full citations.
